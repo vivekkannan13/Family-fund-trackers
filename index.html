@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Family Fund Tracker</title>
+</head>
+<body>
+    <h1>Family Fund Tracker</h1>
+
+    <!-- Input Fields -->
+    <label for="name">Name:</label>
+    <input type="text" id="name"><br><br>
+
+    <label for="month">Month:</label>
+    <input type="text" id="month"><br><br>
+
+    <label for="amount">Amount:</label>
+    <input type="number" id="amount"><br><br>
+
+    <button type="button" onclick="updateAmountFirebase()">Update</button>
+
+    <h2>Amounts:</h2>
+    <div id="amountsDisplay"></div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+      // Import Firebase modules
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+      import { getFirestore, doc, setDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+      // Your Firebase config
+      const firebaseConfig = {
+        apiKey: "AIzaSyD3MPBiGCgCiZC4NyODBf_PADPg6A_rw0A",
+        authDomain: "familyfund-5938b.firebaseapp.com",
+        projectId: "familyfund-5938b",
+        storageBucket: "familyfund-5938b.firebasestorage.app",
+        messagingSenderId: "155160493739",
+        appId: "1:155160493739:web:1b0f258f00ead782b281ee"
+      };
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      // Admin key
+      const ADMIN_KEY = "juki8610";
+
+      // Update function
+      window.updateAmountFirebase = async function() {
+        const enteredKey = prompt("Enter admin key to update:");
+        if (enteredKey === null) { alert("Update cancelled"); return; }
+        if (enteredKey !== ADMIN_KEY) { alert("Incorrect key! You cannot update."); return; }
+
+        const name = document.getElementById("name").value.trim();
+        const month = document.getElementById("month").value.trim();
+        const amount = Number(document.getElementById("amount").value);
+        if (!name || !month || !amount) { alert("Enter all fields correctly"); return; }
+
+        try {
+          await setDoc(doc(db, "funds", name), { [month]: amount }, { merge: true });
+          alert(`${name} - ${month} saved!`);
+          loadAmounts();
+        } catch (err) {
+          alert("Error saving data: " + err);
+        }
+      }
+
+      // Display function
+      async function loadAmounts() {
+        const display = document.getElementById("amountsDisplay");
+        display.innerHTML = "";
+        try {
+          const querySnapshot = await getDocs(collection(db, "funds"));
+          querySnapshot.forEach(docItem => {
+            const data = docItem.data();
+            display.innerHTML += `<p><strong>${docItem.id}</strong>: ${JSON.stringify(data)}</p>`;
+          });
+        } catch(err) {
+          display.innerHTML = "Error loading data";
+          console.error(err);
+        }
+      }
+
+      // Load amounts on page load
+      window.onload = loadAmounts;
+    </script>
+</body>
+</html>
